@@ -1,0 +1,6 @@
+{
+  "name": "SIMPEL — Sistem Informasi Pelaporan Kerusakan Fasilitas",
+  "description": "Aplikasi web manajemen pelaporan, tindak lanjut, pemantauan status, dan evaluasi perbaikan fasilitas sekolah.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

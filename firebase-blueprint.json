@@ -1,0 +1,457 @@
+{
+  "entities": {
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Data akun privat pengguna sekolah termasuk email untuk manajemen peran.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["guru", "admin", "petugas", "kepala_sekolah"]
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "unit", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Direktori publik internal sekolah tanpa PII email untuk penugasan petugas.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["guru", "admin", "petugas", "kepala_sekolah"]
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "role", "unit", "updatedAt"]
+    },
+    "FacilityReport": {
+      "title": "FacilityReport",
+      "description": "Laporan kerusakan fasilitas sekolah beserta status verifikasi, penugasan, dan evaluasi.",
+      "type": "object",
+      "properties": {
+        "ticketCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1200
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Meja & Kursi",
+            "Komputer & IT",
+            "Proyektor & Audio",
+            "AC & Kelistrikan",
+            "Toilet & Sanitasi",
+            "Bangunan & Pintu",
+            "Lainnya"
+          ]
+        },
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "building": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "facilityNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "urgency": {
+          "type": "string",
+          "enum": ["Rendah", "Sedang", "Tinggi", "Darurat"]
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["Belum Dinilai", "Rendah", "Sedang", "Tinggi", "Darurat"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Menunggu", "Diverifikasi", "Diproses", "Selesai", "Ditolak", "Dibatalkan"]
+        },
+        "reporterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reporterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "reporterUnit": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "assignedToId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "assignedToName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "adminNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600
+        },
+        "resolutionNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 800
+        },
+        "estimatedCost": {
+          "type": "number"
+        },
+        "reporterRating": {
+          "type": "number"
+        },
+        "reporterFeedback": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "verifiedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ticketCode",
+        "title",
+        "description",
+        "category",
+        "location",
+        "building",
+        "facilityNote",
+        "urgency",
+        "priority",
+        "status",
+        "reporterId",
+        "reporterName",
+        "reporterUnit",
+        "assignedToId",
+        "assignedToName",
+        "adminNote",
+        "resolutionNote",
+        "estimatedCost",
+        "reporterRating",
+        "reporterFeedback",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReportLog": {
+      "title": "ReportLog",
+      "description": "Riwayat kronologis tindak lanjut dan perubahan status pada sebuah laporan.",
+      "type": "object",
+      "properties": {
+        "reportId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "actorRole": {
+          "type": "string",
+          "enum": ["guru", "admin", "petugas", "kepala_sekolah"]
+        },
+        "action": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "fromStatus": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "toStatus": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 800
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "reportId",
+        "actorId",
+        "actorName",
+        "actorRole",
+        "action",
+        "fromStatus",
+        "toStatus",
+        "note",
+        "createdAt"
+      ]
+    },
+    "ReportPhoto": {
+      "title": "ReportPhoto",
+      "description": "Lampiran foto bukti kerusakan sebelum atau sesudah perbaikan (JPEG terkompresi).",
+      "type": "object",
+      "properties": {
+        "reportId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["before", "after"]
+        },
+        "dataUrl": {
+          "type": "string",
+          "minLength": 30,
+          "maxLength": 180000,
+          "pattern": "^data:image/jpeg;base64,"
+        },
+        "uploadedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uploadedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["reportId", "kind", "dataUrl", "uploadedBy", "uploadedByName", "createdAt"]
+    },
+    "FacilityLocation": {
+      "title": "FacilityLocation",
+      "description": "Master lokasi ruangan dan fasilitas sekolah untuk konsistensi pelaporan.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "building": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "floor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "Ruang Kelas",
+            "Laboratorium",
+            "Perkantoran",
+            "Toilet & Sanitasi",
+            "Fasilitas Umum"
+          ]
+        },
+        "assetCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "building", "floor", "type", "assetCount", "createdAt", "updatedAt"]
+    },
+    "SeedMeta": {
+      "title": "SeedMeta",
+      "description": "Penanda status inisialisasi data contoh oleh admin.",
+      "type": "object",
+      "properties": {
+        "seeded": {
+          "type": "boolean"
+        },
+        "seededBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "seededAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["seeded", "seededBy", "seededAt"]
+    },
+    "SchoolSettings": {
+      "title": "SchoolSettings",
+      "description": "Pengaturan profil sekolah dan target waktu penanganan laporan.",
+      "type": "object",
+      "properties": {
+        "schoolName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "academicYear": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "targetResolutionDays": {
+          "type": "number"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["schoolName", "academicYear", "targetResolutionDays", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Dokumen akun privat pengguna berisi email dan peran terverifikasi."
+    },
+    "/userProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil internal non-PII untuk daftar petugas dan nama pelapor."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/FacilityReport" },
+      "description": "Koleksi utama laporan kerusakan fasilitas sekolah."
+    },
+    "/reports/{reportId}/logs/{logId}": {
+      "schema": { "$ref": "#/entities/ReportLog" },
+      "description": "Subkoleksi riwayat tindak lanjut dan perubahan status laporan."
+    },
+    "/reports/{reportId}/photos/{photoId}": {
+      "schema": { "$ref": "#/entities/ReportPhoto" },
+      "description": "Subkoleksi foto bukti kerusakan sebelum dan sesudah perbaikan."
+    },
+    "/facilities/{facilityId}": {
+      "schema": { "$ref": "#/entities/FacilityLocation" },
+      "description": "Koleksi master ruangan dan gedung sekolah."
+    },
+    "/meta/{docId}": {
+      "schema": { "$ref": "#/entities/SeedMeta" },
+      "description": "Dokumen metadata sistem untuk penanda seeding data awal."
+    },
+    "/settings/{docId}": {
+      "schema": { "$ref": "#/entities/SchoolSettings" },
+      "description": "Pengaturan sekolah dan target penyelesaian laporan yang dikelola Admin."
+    }
+  }
+}

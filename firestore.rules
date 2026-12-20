@@ -1,0 +1,527 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net — default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // === Helper Primitives ===
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'nurnifsya@gmail.com';
+    }
+
+    function userDocPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function hasRole(roleName) {
+      return isSignedIn()
+        && exists(userDocPath(request.auth.uid))
+        && get(userDocPath(request.auth.uid)).data.role == roleName;
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || hasRole('admin');
+    }
+
+    function isPetugas() {
+      return hasRole('petugas');
+    }
+
+    function isKepsek() {
+      return hasRole('kepala_sekolah');
+    }
+
+    function isValidRole(r) {
+      return r in ['guru', 'admin', 'petugas', 'kepala_sekolah'];
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidCategory(cat) {
+      return cat in [
+        'Meja & Kursi',
+        'Komputer & IT',
+        'Proyektor & Audio',
+        'AC & Kelistrikan',
+        'Toilet & Sanitasi',
+        'Bangunan & Pintu',
+        'Lainnya'
+      ];
+    }
+
+    function isValidUrgency(u) {
+      return u in ['Rendah', 'Sedang', 'Tinggi', 'Darurat'];
+    }
+
+    function isValidPriority(p) {
+      return p in ['Belum Dinilai', 'Rendah', 'Sedang', 'Tinggi', 'Darurat'];
+    }
+
+    function isValidStatus(s) {
+      return s in ['Menunggu', 'Diverifikasi', 'Diproses', 'Selesai', 'Ditolak', 'Dibatalkan'];
+    }
+
+    function isValidFacilityType(t) {
+      return t in [
+        'Ruang Kelas',
+        'Laboratorium',
+        'Perkantoran',
+        'Toilet & Sanitasi',
+        'Fasilitas Umum'
+      ];
+    }
+
+    // === Validation Blueprints ===
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'unit', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'unit', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && isValidString(data.email, 3, 200)
+        && isValidString(data.displayName, 1, 100)
+        && isValidRole(data.role)
+        && isValidString(data.unit, 0, 100)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'unit', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'unit', 'updatedAt'])
+        && isValidId(data.uid)
+        && isValidString(data.displayName, 1, 100)
+        && isValidRole(data.role)
+        && isValidString(data.unit, 0, 100)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFacilityReport(data) {
+      return data.keys().hasAll([
+          'ticketCode', 'title', 'description', 'category', 'location',
+          'building', 'facilityNote', 'urgency', 'priority', 'status',
+          'reporterId', 'reporterName', 'reporterUnit', 'assignedToId',
+          'assignedToName', 'adminNote', 'resolutionNote', 'estimatedCost',
+          'reporterRating', 'reporterFeedback', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ticketCode', 'title', 'description', 'category', 'location',
+          'building', 'facilityNote', 'urgency', 'priority', 'status',
+          'reporterId', 'reporterName', 'reporterUnit', 'assignedToId',
+          'assignedToName', 'adminNote', 'resolutionNote', 'estimatedCost',
+          'reporterRating', 'reporterFeedback', 'createdAt', 'updatedAt',
+          'verifiedAt', 'completedAt'
+        ])
+        && isValidString(data.ticketCode, 4, 32)
+        && data.ticketCode.matches('^[A-Z0-9\\-]+$')
+        && isValidString(data.title, 3, 140)
+        && isValidString(data.description, 5, 1200)
+        && isValidCategory(data.category)
+        && isValidString(data.location, 2, 120)
+        && isValidString(data.building, 2, 80)
+        && isValidString(data.facilityNote, 0, 160)
+        && isValidUrgency(data.urgency)
+        && isValidPriority(data.priority)
+        && isValidStatus(data.status)
+        && isValidId(data.reporterId)
+        && isValidString(data.reporterName, 1, 100)
+        && isValidString(data.reporterUnit, 0, 100)
+        && (data.assignedToId == '' || isValidId(data.assignedToId))
+        && isValidString(data.assignedToName, 0, 100)
+        && isValidString(data.adminNote, 0, 600)
+        && isValidString(data.resolutionNote, 0, 800)
+        && data.estimatedCost is number
+        && data.estimatedCost >= 0
+        && data.estimatedCost <= 500000000
+        && data.reporterRating is number
+        && data.reporterRating >= 0
+        && data.reporterRating <= 5
+        && isValidString(data.reporterFeedback, 0, 400)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('verifiedAt' in data) || data.verifiedAt is timestamp)
+        && (!('completedAt' in data) || data.completedAt is timestamp);
+    }
+
+    function isValidReportLog(data, reportId) {
+      return data.keys().hasAll([
+          'reportId', 'actorId', 'actorName', 'actorRole',
+          'action', 'fromStatus', 'toStatus', 'note', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'reportId', 'actorId', 'actorName', 'actorRole',
+          'action', 'fromStatus', 'toStatus', 'note', 'createdAt'
+        ])
+        && data.reportId == reportId
+        && isValidId(data.reportId)
+        && isValidId(data.actorId)
+        && isValidString(data.actorName, 1, 100)
+        && isValidRole(data.actorRole)
+        && isValidString(data.action, 2, 80)
+        && isValidString(data.fromStatus, 0, 30)
+        && isValidString(data.toStatus, 0, 30)
+        && isValidString(data.note, 0, 800)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidReportPhoto(data, reportId, photoId) {
+      return data.keys().hasAll(['reportId', 'kind', 'dataUrl', 'uploadedBy', 'uploadedByName', 'createdAt'])
+        && data.keys().hasOnly(['reportId', 'kind', 'dataUrl', 'uploadedBy', 'uploadedByName', 'createdAt'])
+        && data.reportId == reportId
+        && isValidId(data.reportId)
+        && photoId in ['before', 'after']
+        && data.kind == photoId
+        && data.dataUrl is string
+        && data.dataUrl.size() >= 30
+        && data.dataUrl.size() <= 180000
+        && data.dataUrl.matches('^data:image/jpeg;base64,.*$')
+        && isValidId(data.uploadedBy)
+        && isValidString(data.uploadedByName, 1, 100)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFacilityLocation(data) {
+      return data.keys().hasAll(['name', 'building', 'floor', 'type', 'assetCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'building', 'floor', 'type', 'assetCount', 'createdAt', 'updatedAt'])
+        && isValidString(data.name, 2, 120)
+        && isValidString(data.building, 2, 80)
+        && isValidString(data.floor, 1, 20)
+        && isValidFacilityType(data.type)
+        && data.assetCount is number
+        && data.assetCount >= 0
+        && data.assetCount <= 5000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSeedMeta(data) {
+      return data.keys().hasAll(['seeded', 'seededBy', 'seededAt'])
+        && data.keys().hasOnly(['seeded', 'seededBy', 'seededAt'])
+        && data.seeded is bool
+        && isValidId(data.seededBy)
+        && data.seededAt is timestamp;
+    }
+
+    function isValidSchoolSettings(data) {
+      return data.keys().hasAll(['schoolName', 'academicYear', 'targetResolutionDays', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['schoolName', 'academicYear', 'targetResolutionDays', 'updatedBy', 'updatedAt'])
+        && isValidString(data.schoolName, 2, 120)
+        && isValidString(data.academicYear, 4, 20)
+        && data.targetResolutionDays is number
+        && data.targetResolutionDays >= 1
+        && data.targetResolutionDays <= 90
+        && isValidId(data.updatedBy)
+        && data.updatedAt is timestamp;
+    }
+
+    // === /users/{userId} (Private PII) ===
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserPrivate(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isBootstrappedAdmin() && incoming().role == 'admin') ||
+          (!isBootstrappedAdmin() && incoming().role == 'guru')
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserPrivate(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'unit', 'displayName', 'updatedAt'])) ||
+          (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['unit', 'displayName', 'updatedAt']))
+        );
+
+      allow delete: if false;
+    }
+
+    // === /userProfiles/{userId} (Non-PII Internal Directory) ===
+    match /userProfiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin() || isKepsek() || existing().role == 'petugas');
+      allow list: if isSignedIn() && (isAdmin() || isKepsek() || resource.data.role == 'petugas' || resource.data.uid == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && (
+          (isBootstrappedAdmin() && incoming().role == 'admin') ||
+          (!isBootstrappedAdmin() && incoming().role == 'guru')
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'unit', 'displayName', 'updatedAt'])) ||
+          (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['unit', 'displayName', 'updatedAt']))
+        );
+
+      allow delete: if false;
+    }
+
+    // === /reports/{reportId} ===
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && (
+        isAdmin() ||
+        isKepsek() ||
+        existing().reporterId == request.auth.uid ||
+        (isPetugas() && (existing().assignedToId == request.auth.uid || existing().status in ['Diverifikasi', 'Diproses', 'Selesai']))
+      );
+
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        isKepsek() ||
+        resource.data.reporterId == request.auth.uid ||
+        (isPetugas() && (resource.data.assignedToId == request.auth.uid || resource.data.status in ['Diverifikasi', 'Diproses', 'Selesai']))
+      );
+
+      allow create: if isVerifiedUser()
+        && isValidId(reportId)
+        && isValidFacilityReport(incoming())
+        && incoming().reporterId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            incoming().status == 'Menunggu' &&
+            incoming().priority == 'Belum Dinilai' &&
+            incoming().assignedToId == '' &&
+            incoming().assignedToName == '' &&
+            incoming().adminNote == '' &&
+            incoming().resolutionNote == '' &&
+            incoming().estimatedCost == 0 &&
+            incoming().reporterRating == 0 &&
+            incoming().reporterFeedback == ''
+          )
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(reportId)
+        && isValidFacilityReport(incoming())
+        && incoming().reporterId == existing().reporterId
+        && incoming().reporterName == existing().reporterName
+        && incoming().ticketCode == existing().ticketCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Admin/TU full triage, assignment, priority, rejection, or state correction
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'priority', 'status', 'assignedToId', 'assignedToName', 'adminNote',
+            'resolutionNote', 'estimatedCost', 'verifiedAt', 'completedAt', 'updatedAt'
+          ])) ||
+          // Tier 2: Petugas Sarpras updating assigned report or claiming unassigned Diverifikasi report
+          (isPetugas()
+            && !(existing().status in ['Selesai', 'Ditolak', 'Dibatalkan'])
+            && (
+              existing().assignedToId == request.auth.uid ||
+              (existing().assignedToId == '' && existing().status == 'Diverifikasi' && incoming().assignedToId == request.auth.uid)
+            )
+            && incoming().status in ['Diproses', 'Selesai']
+            && existing().status in ['Diverifikasi', 'Diproses']
+            && incoming().assignedToId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'assignedToId', 'assignedToName', 'resolutionNote',
+              'estimatedCost', 'completedAt', 'updatedAt'
+            ])
+          ) ||
+          // Tier 3: Pelapor confirming satisfaction/feedback once report is Selesai
+          (isOwner(existing().reporterId)
+            && existing().status == 'Selesai'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'reporterRating', 'reporterFeedback', 'updatedAt'
+            ])
+          ) ||
+          // Tier 3b: Pelapor editing own report description while still Menunggu
+          (isOwner(existing().reporterId)
+            && existing().status == 'Menunggu'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'description', 'category', 'urgency', 'location', 'building', 'facilityNote', 'updatedAt'
+            ])
+          ) ||
+          // Tier 3c: Pelapor cancelling own report while still Menunggu
+          (isOwner(existing().reporterId)
+            && existing().status == 'Menunggu'
+            && incoming().status == 'Dibatalkan'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'resolutionNote', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(reportId);
+
+      // === /reports/{reportId}/logs/{logId} (Master Gate Subcollection) ===
+      match /logs/{logId} {
+        function parentReport() {
+          return get(/databases/$(database)/documents/reports/$(reportId)).data;
+        }
+
+        allow get: if isSignedIn() && isValidId(reportId) && isValidId(logId) && exists(/databases/$(database)/documents/reports/$(reportId)) && (
+          isAdmin() ||
+          isKepsek() ||
+          parentReport().reporterId == request.auth.uid ||
+          (isPetugas() && (parentReport().assignedToId == request.auth.uid || parentReport().status in ['Diverifikasi', 'Diproses', 'Selesai']))
+        );
+
+        allow list: if isSignedIn() && isValidId(reportId) && exists(/databases/$(database)/documents/reports/$(reportId)) && (
+          isAdmin() ||
+          isKepsek() ||
+          parentReport().reporterId == request.auth.uid ||
+          (isPetugas() && (parentReport().assignedToId == request.auth.uid || parentReport().status in ['Diverifikasi', 'Diproses', 'Selesai']))
+        );
+
+        allow create: if isVerifiedUser()
+          && isValidId(reportId)
+          && isValidId(logId)
+          && isValidReportLog(incoming(), reportId)
+          && incoming().actorId == request.auth.uid
+          && (
+            (isBootstrappedAdmin() && incoming().actorRole == 'admin') ||
+            hasRole(incoming().actorRole)
+          )
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/reports/$(reportId))
+          && (
+            isAdmin() ||
+            getAfter(/databases/$(database)/documents/reports/$(reportId)).data.reporterId == request.auth.uid ||
+            (isPetugas() && (
+              getAfter(/databases/$(database)/documents/reports/$(reportId)).data.assignedToId == request.auth.uid ||
+              getAfter(/databases/$(database)/documents/reports/$(reportId)).data.status in ['Diverifikasi', 'Diproses', 'Selesai']
+            )) ||
+            isKepsek()
+          );
+
+        allow update: if false;
+        allow delete: if isAdmin() && isValidId(reportId) && isValidId(logId);
+      }
+
+      // === /reports/{reportId}/photos/{photoId} (Compressed JPEG Proof) ===
+      match /photos/{photoId} {
+        function parentReportForPhoto() {
+          return get(/databases/$(database)/documents/reports/$(reportId)).data;
+        }
+
+        allow get: if isSignedIn() && isValidId(reportId) && photoId in ['before', 'after'] && exists(/databases/$(database)/documents/reports/$(reportId)) && (
+          isAdmin() ||
+          isKepsek() ||
+          parentReportForPhoto().reporterId == request.auth.uid ||
+          (isPetugas() && (parentReportForPhoto().assignedToId == request.auth.uid || parentReportForPhoto().status in ['Diverifikasi', 'Diproses', 'Selesai']))
+        );
+
+        allow list: if isSignedIn() && isValidId(reportId) && exists(/databases/$(database)/documents/reports/$(reportId)) && (
+          isAdmin() ||
+          isKepsek() ||
+          parentReportForPhoto().reporterId == request.auth.uid ||
+          (isPetugas() && (parentReportForPhoto().assignedToId == request.auth.uid || parentReportForPhoto().status in ['Diverifikasi', 'Diproses', 'Selesai']))
+        );
+
+        allow create, update: if isVerifiedUser()
+          && isValidId(reportId)
+          && photoId in ['before', 'after']
+          && isValidReportPhoto(incoming(), reportId, photoId)
+          && incoming().uploadedBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/reports/$(reportId))
+          && (
+            isAdmin() ||
+            (photoId == 'before' && getAfter(/databases/$(database)/documents/reports/$(reportId)).data.reporterId == request.auth.uid) ||
+            (photoId == 'after' && isPetugas() && (
+              getAfter(/databases/$(database)/documents/reports/$(reportId)).data.assignedToId == request.auth.uid ||
+              getAfter(/databases/$(database)/documents/reports/$(reportId)).data.status in ['Diverifikasi', 'Diproses', 'Selesai']
+            ))
+          );
+
+        allow delete: if isAdmin() && isValidId(reportId) && photoId in ['before', 'after'];
+      }
+    }
+
+    // === /facilities/{facilityId} ===
+    match /facilities/{facilityId} {
+      allow get: if isSignedIn() && isValidId(facilityId);
+      allow list: if isSignedIn() && resource.data.assetCount >= 0;
+
+      allow create: if isAdmin()
+        && isValidId(facilityId)
+        && isValidFacilityLocation(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(facilityId)
+        && isValidFacilityLocation(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'building', 'floor', 'type', 'assetCount', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(facilityId);
+    }
+
+    // === /meta/{docId} ===
+    match /meta/{docId} {
+      allow get: if isSignedIn() && isValidId(docId);
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && isValidId(docId)
+        && isValidSeedMeta(incoming())
+        && incoming().seededBy == request.auth.uid
+        && incoming().seededAt == request.time;
+      allow delete: if false;
+    }
+
+    // === /settings/{docId} ===
+    match /settings/{docId} {
+      allow get: if isSignedIn() && isValidId(docId);
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && isValidId(docId)
+        && isValidSchoolSettings(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}
